@@ -5,6 +5,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x87ceeb);
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 250);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.setSize(window.innerWidth, window.innerHeight);
 document.body.appendChild(renderer.domElement);
 
@@ -31,23 +32,18 @@ for (let i = 0; i < 14; i++) {
   scene.add(block);
 }
 
-// 3. Player Setup
+// 3. Player Setup (Single Cube)
 const player = new THREE.Group();
-const bodyMat = new THREE.MeshLambertMaterial({ color: 0xe63946 });
-const body = new THREE.Mesh(new THREE.BoxGeometry(1, 1.4, 1), bodyMat);
-body.position.y = 0.7;
-player.add(body);
-
-const head = new THREE.Mesh(
-  new THREE.BoxGeometry(0.8, 0.8, 0.8),
-  new THREE.MeshLambertMaterial({ color: 0xffd166 })
+const playerCube = new THREE.Mesh(
+  new THREE.BoxGeometry(1.5, 1.5, 1.5),
+  new THREE.MeshLambertMaterial({ color: 0xe63946 })
 );
-head.position.y = 1.8;
-player.add(head);
+playerCube.position.y = 0.75;
+player.add(playerCube);
 
 // Weapon Pivot
 const weaponPivot = new THREE.Group();
-weaponPivot.position.set(0.65, 1.1, 0);
+weaponPivot.position.set(0.95, 0.9, 0);
 const swordMesh = new THREE.Mesh(
   new THREE.BoxGeometry(0.18, 0.18, 1.5),
   new THREE.MeshLambertMaterial({ color: 0xdee2e6 })
@@ -64,31 +60,23 @@ weaponPivot.add(swordMesh, bowMesh);
 player.add(weaponPivot);
 scene.add(player);
 
-// 4. Training Dummies (Enemies to hit)
+// 4. Training Dummies (Single Cubes)
 const dummies = [];
 for (let i = 0; i < 5; i++) {
   const d = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 2, 1.1),
+    new THREE.BoxGeometry(1.5, 1.5, 1.5),
     new THREE.MeshLambertMaterial({ color: 0x1d3557 })
   );
-  d.position.set((i - 2) * 6, 1, -12);
+  d.position.set((i - 2) * 6, 0.75, -12);
   d.userData = { vel: new THREE.Vector3(), flash: 0 };
   scene.add(d);
   dummies.push(d);
 }
 
-// 5. Faction & Class State
+// 5. Class State
 let currentClass = 'knight';
 const projectiles = [];
 
-document.getElementById('redBtn').onclick = () => {
-  bodyMat.color.setHex(0xe63946);
-  setActive('redBtn', 'blueBtn');
-};
-document.getElementById('blueBtn').onclick = () => {
-  bodyMat.color.setHex(0x1d3557);
-  setActive('blueBtn', 'redBtn');
-};
 document.getElementById('knightBtn').onclick = () => {
   currentClass = 'knight';
   swordMesh.visible = true;
@@ -144,7 +132,7 @@ function attack() {
     dummies.forEach((d) => {
       const toEnemy = d.position.clone().sub(player.position);
       toEnemy.y = 0;
-      if (toEnemy.length() < 3.2 && forward.dot(toEnemy.normalize()) > 0.4) {
+      if (toEnemy.length() < 3.4 && forward.dot(toEnemy.normalize()) > 0.4) {
         d.userData.vel.add(forward.clone().multiplyScalar(0.35));
         d.userData.vel.y = 0.15;
         d.userData.flash = 0.15;
@@ -156,7 +144,7 @@ function attack() {
       new THREE.BoxGeometry(0.12, 0.12, 0.9),
       new THREE.MeshLambertMaterial({ color: 0xffbe0b })
     );
-    arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.3, 0));
+    arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
     arrow.rotation.y = yaw;
     arrow.userData = { vel: forward.multiplyScalar(32), life: 2 };
     scene.add(arrow);
@@ -226,9 +214,9 @@ function animate() {
   dummies.forEach((d) => {
     d.position.add(d.userData.vel);
     d.userData.vel.multiplyScalar(0.88);
-    if (d.position.y > 1) d.userData.vel.y -= 0.014;
+    if (d.position.y > 0.75) d.userData.vel.y -= 0.014;
     else {
-      d.position.y = 1;
+      d.position.y = 0.75;
       d.userData.vel.y = 0;
     }
 
@@ -247,7 +235,7 @@ function animate() {
     player.position.y + 1.8 + Math.sin(pitch) * camDist,
     player.position.z + Math.cos(yaw) * Math.cos(pitch) * camDist
   );
-  camera.lookAt(player.position.x, player.position.y + 1.4, player.position.z);
+  camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
 
   renderer.render(scene, camera);
 }
@@ -256,5 +244,6 @@ animate();
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
 });

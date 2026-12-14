@@ -2,21 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>Poly Faction MMO Prototype (Desktop)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Poly Prototype</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="hud">
     <div class="row">
-      <button id="redBtn" class="active">Red Faction</button>
-      <button id="blueBtn">Blue Faction</button>
-    </div>
-    <div class="row">
       <button id="knightBtn" class="active">Knight (Sword)</button>
       <button id="rangerBtn">Ranger (Bow)</button>
     </div>
   </div>
-  <div id="crosshair"></div>
+  <div id="crosshair">
+    <span class="h"></span>
+    <span class="v"></span>
+  </div>
   <div id="tip">Click canvas to lock mouse | WASD: Move | Space: Jump | Left-Click: Attack | ESC: Unlock mouse</div>
 
   <script type="module" src="game.js"></script>

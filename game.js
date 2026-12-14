@@ -6,7 +6,7 @@ scene.background = new THREE.Color(0x87ceeb);
 const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 250);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(window.innerWidth, window.innerHeight, false);
 document.body.appendChild(renderer.domElement);
 
 // 2. Lighting & Map
@@ -35,15 +35,15 @@ for (let i = 0; i < 14; i++) {
 // 3. Player Setup (Single Cube)
 const player = new THREE.Group();
 const playerCube = new THREE.Mesh(
-  new THREE.BoxGeometry(1.5, 1.5, 1.5),
+  new THREE.BoxGeometry(1.1, 1.1, 1.1),
   new THREE.MeshLambertMaterial({ color: 0xe63946 })
 );
-playerCube.position.y = 0.75;
+playerCube.position.y = 0.55;
 player.add(playerCube);
 
 // Weapon Pivot
 const weaponPivot = new THREE.Group();
-weaponPivot.position.set(0.95, 0.9, 0);
+weaponPivot.position.set(0.72, 0.65, 0);
 const swordMesh = new THREE.Mesh(
   new THREE.BoxGeometry(0.18, 0.18, 1.5),
   new THREE.MeshLambertMaterial({ color: 0xdee2e6 })
@@ -96,10 +96,22 @@ function setActive(on, off) {
 }
 
 // 6. Pointer Lock & Controls
-let yaw = 0, pitch = 0.25, velY = 0, grounded = true, swingTimer = 0;
+let yaw = 0;
+let pitch = 0.25;
+
+let cameraMode = 'third';
+let cameraYaw = 0;
+let cameraPitch = 0.25;
+let rightMouseDown = false;
+
+let velY = 0;
+let grounded = true;
+let swingTimer = 0;
 const keys = {};
 
-renderer.domElement.addEventListener('click', () => {
+renderer.domElement.addEventListener('click', (e) => {
+  if (e.button !== 0) return;
+
   if (document.pointerLockElement !== renderer.domElement) {
     renderer.domElement.requestPointerLock();
   } else {
@@ -108,23 +120,74 @@ renderer.domElement.addEventListener('click', () => {
 });
 
 window.addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement === renderer.domElement) {
+  if (document.pointerLockElement !== renderer.domElement) return;
+
+  if (cameraMode === 'first') {
     yaw -= e.movementX * 0.0025;
-    pitch = Math.max(-0.3, Math.min(1.1, pitch + e.movementY * 0.0025));
+    pitch = Math.max(
+      -1.2,
+      Math.min(1.2, pitch + e.movementY * 0.0025)
+    );
+  } else {
+    cameraYaw -= e.movementX * 0.0025;
+    cameraPitch = Math.max(
+      -0.3,
+      Math.min(1.1, cameraPitch + e.movementY * 0.0025)
+    );
+  }
+});
+
+renderer.domElement.addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+});
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+  if (e.button === 2) {
+    rightMouseDown = true;
+
+    if (document.pointerLockElement !== renderer.domElement) {
+      renderer.domElement.requestPointerLock();
+    }
+  }
+});
+
+window.addEventListener('mouseup', (e) => {
+  if (e.button === 2) {
+    rightMouseDown = false;
   }
 });
 
 window.addEventListener('keydown', (e) => {
   keys[e.code] = true;
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+    e.preventDefault();
+  }
   if (e.code === 'Space' && grounded) {
     velY = 0.24;
     grounded = false;
+  }
+  if (e.code === 'KeyV') {
+    if (cameraMode === 'third') {
+      cameraMode = 'first';
+      yaw = cameraYaw;
+      pitch = cameraPitch;
+    } else {
+      cameraMode = 'third';
+      cameraYaw = yaw;
+      cameraPitch = pitch;
+    }
   }
 });
 window.addEventListener('keyup', (e) => (keys[e.code] = false));
 
 function attack() {
-  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+  const attackYaw = cameraMode === 'first' ? yaw : cameraYaw;
+
+  const forward = new THREE.Vector3(
+    -Math.sin(attackYaw),
+    0,
+    -Math.cos(attackYaw)
+  );
   if (currentClass === 'knight') {
     if (swingTimer > 0) return;
     swingTimer = 0.22;
@@ -145,7 +208,7 @@ function attack() {
       new THREE.MeshLambertMaterial({ color: 0xffbe0b })
     );
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
-    arrow.rotation.y = yaw;
+    arrow.rotation.y = attackYaw;
     arrow.userData = { vel: forward.multiplyScalar(32), life: 2 };
     scene.add(arrow);
     projectiles.push(arrow);
@@ -159,20 +222,36 @@ function animate() {
   const dt = clock.getDelta();
 
   // Movement relative to camera yaw
-  const forward = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
-  const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+  const movementYaw = cameraMode === 'first' ? yaw : cameraYaw;
+
+  const forward = new THREE.Vector3(
+    -Math.sin(movementYaw),
+    0,
+    -Math.cos(movementYaw)
+  );
+
+  const right = new THREE.Vector3(
+    Math.cos(movementYaw),
+    0,
+    -Math.sin(movementYaw)
+  );
   const move = new THREE.Vector3();
 
   if (keys['KeyW']) move.add(forward);
   if (keys['KeyS']) move.sub(forward);
   if (keys['KeyD']) move.add(right);
   if (keys['KeyA']) move.sub(right);
+  if (keys['ArrowUp']) move.add(forward);
+  if (keys['ArrowDown']) move.sub(forward);
+  if (keys['ArrowRight']) move.add(right);
+  if (keys['ArrowLeft']) move.sub(right);
 
   if (move.lengthSq() > 0) {
     move.normalize();
     player.position.addScaledVector(move, 9 * dt);
+    player.rotation.y = movementYaw;
   }
-  player.rotation.y = yaw;
+  
 
   // Gravity
   player.position.y += velY;
@@ -228,15 +307,31 @@ function animate() {
     }
   });
 
-  // Third-person orbit camera
-  const camDist = 6.5;
-  camera.position.set(
-    player.position.x + Math.sin(yaw) * Math.cos(pitch) * camDist,
-    player.position.y + 1.8 + Math.sin(pitch) * camDist,
-    player.position.z + Math.cos(yaw) * Math.cos(pitch) * camDist
-  );
-  camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
+  if (cameraMode === 'first') {
+    camera.position.set(
+      player.position.x,
+      player.position.y + 1.15,
+      player.position.z
+    );
 
+    camera.rotation.order = 'YXZ';
+    camera.rotation.y = yaw;
+    camera.rotation.x = pitch;
+  } else {
+    const camDist = 6.5;
+
+    camera.position.set(
+      player.position.x + Math.sin(cameraYaw) * Math.cos(cameraPitch) * camDist,
+      player.position.y + 1.8 + Math.sin(cameraPitch) * camDist,
+      player.position.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * camDist
+    );
+
+    camera.lookAt(
+      player.position.x,
+      player.position.y + 0.8,
+      player.position.z
+    );
+  }
   renderer.render(scene, camera);
 }
 animate();
@@ -245,5 +340,5 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setSize(window.innerWidth, window.innerHeight, false);
 });

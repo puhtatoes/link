@@ -1,4 +1,5 @@
-import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import * as THREE from 'three';
+import { GLTFLoader } from 'https://unpkg.com/three@0.160.0/examples/jsm/loaders/GLTFLoader.js';
 
 // 1. Scene & Renderer
 const scene = new THREE.Scene();
@@ -44,17 +45,36 @@ player.add(playerCube);
 // Weapon Pivot
 const weaponPivot = new THREE.Group();
 weaponPivot.position.set(0.72, 0.65, 0);
-const swordMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.18, 0.18, 1.5),
-  new THREE.MeshLambertMaterial({ color: 0xdee2e6 })
-);
-swordMesh.position.z = -0.6;
-const bowMesh = new THREE.Mesh(
-  new THREE.BoxGeometry(0.15, 1.1, 0.35),
-  new THREE.MeshLambertMaterial({ color: 0x8d5524 })
-);
-bowMesh.position.z = -0.4;
+const swordMesh = new THREE.Group();
+const bowMesh = new THREE.Group();
 bowMesh.visible = false;
+
+const arrowTemplate = new THREE.Group();
+const weaponLoader = new GLTFLoader();
+const weaponTuning = {
+  sword: { scale: 1, position: [0, 0, 0], rotation: [0, 0, 0] },
+  bow: { scale: 1, position: [0, 0, 0], rotation: [0, 0, 0] },
+  arrow: { scale: 0.35, position: [0, 0, 0], rotation: [0, 0, 0] }
+};
+
+function loadWeapon(path, target, tuning) {
+  weaponLoader.load(
+    path,
+    (gltf) => {
+      const model = gltf.scene;
+      model.scale.setScalar(tuning.scale);
+      model.position.set(...tuning.position);
+      model.rotation.set(...tuning.rotation);
+      target.add(model);
+    },
+    undefined,
+    (error) => console.error(`Could not load ${path}`, error)
+  );
+}
+
+loadWeapon('assets/weapons/class1/sword.glb', swordMesh, weaponTuning.sword);
+loadWeapon('assets/weapons/class2/bow.glb', bowMesh, weaponTuning.bow);
+loadWeapon('assets/weapons/class2/arrow.glb', arrowTemplate, weaponTuning.arrow);
 
 weaponPivot.add(swordMesh, bowMesh);
 player.add(weaponPivot);
@@ -192,10 +212,7 @@ function attack() {
     }
   } else {
     // Shoot arrow
-    const arrow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.12, 0.12, 0.9),
-      new THREE.MeshLambertMaterial({ color: 0xffbe0b })
-    );
+    const arrow = arrowTemplate.clone(true);
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
     arrow.quaternion.setFromUnitVectors(
       new THREE.Vector3(0, 0, -1),
@@ -324,3 +341,4 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 });
+

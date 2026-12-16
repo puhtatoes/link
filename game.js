@@ -124,8 +124,15 @@ window.addEventListener('mousemove', (e) => {
     yaw -= e.movementX * 0.0025;
     pitch = Math.max(-1.2, Math.min(1.2, pitch + e.movementY * 0.0025));
   } else if (rightMouseDown) {
+    // Right-drag is selfie mode: orbit the camera without turning the player.
     cameraYaw -= e.movementX * 0.0025;
     cameraPitch = Math.max(-0.3, Math.min(1.1, cameraPitch + e.movementY * 0.0025));
+  } else {
+    // Normal third-person mouse look turns both the player and the camera.
+    yaw -= e.movementX * 0.0025;
+    pitch = Math.max(-0.3, Math.min(1.1, pitch + e.movementY * 0.0025));
+    cameraYaw = yaw;
+    cameraPitch = pitch;
   }
 });
 
@@ -207,7 +214,7 @@ function animate() {
   const dt = clock.getDelta();
 
   // Movement relative to camera yaw
-  const movementYaw = cameraMode === 'first' ? yaw : cameraYaw;
+  const movementYaw = yaw;
   const forward = new THREE.Vector3(-Math.sin(movementYaw), 0, -Math.cos(movementYaw));
   const right = new THREE.Vector3(Math.cos(movementYaw), 0, -Math.sin(movementYaw));
   const move = new THREE.Vector3();
@@ -225,8 +232,9 @@ function animate() {
     move.normalize();
     const moveSpeed = keys['ShiftLeft'] || keys['ShiftRight'] ? 16 : 9;
     player.position.addScaledVector(move, moveSpeed * dt);
-    player.rotation.y = movementYaw;
   }
+
+  player.rotation.y = yaw;
 
   if (keys['Space'] && grounded) {
     velY = 0.24;
@@ -316,4 +324,3 @@ window.addEventListener('resize', () => {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 });
-

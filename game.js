@@ -54,7 +54,7 @@ const arrowTemplate = new THREE.Group();
 const weaponLoader = new GLTFLoader();
 const weaponTuning = {
   sword: {
-    scale: 0.07,
+    scale: 0.03,
     position: [0, 0, 0],
     rotation: [Math.PI / 2, 0, 0]
   },

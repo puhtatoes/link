@@ -52,8 +52,8 @@ bowMesh.visible = false;
 const arrowTemplate = new THREE.Group();
 const weaponLoader = new GLTFLoader();
 const weaponTuning = {
-  sword: { scale: 1, position: [0, 0, 0], rotation: [0, 0, 0] },
-  bow: { scale: 1, position: [0, 0, 0], rotation: [0, 0, 0] },
+  sword: { scale: 0.1, position: [0, 0, 0], rotation: [0, 0, 0] },
+  bow: { scale: 0.1, position: [0, 0, 0], rotation: [0, 0, 0] },
   arrow: { scale: 0.35, position: [0, 0, 0], rotation: [0, 0, 0] }
 };
 
@@ -215,7 +215,7 @@ function attack() {
     const arrow = arrowTemplate.clone(true);
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
     arrow.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, -1),
+      new THREE.Vector3(0, 0, 1),
       aimDirection
     );
     arrow.userData = { vel: aimDirection.multiplyScalar(32), life: 2 };

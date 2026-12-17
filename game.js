@@ -11,8 +11,9 @@ renderer.setSize(window.innerWidth, window.innerHeight, false);
 document.body.appendChild(renderer.domElement);
 
 // 2. Lighting & Map
-scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-const sun = new THREE.DirectionalLight(0xffffff, 0.85);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x668844, 1.5));
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.2);
 sun.position.set(20, 40, 15);
 scene.add(sun);
 
@@ -52,9 +53,23 @@ bowMesh.visible = false;
 const arrowTemplate = new THREE.Group();
 const weaponLoader = new GLTFLoader();
 const weaponTuning = {
-  sword: { scale: 0.1, position: [0, 0, 0], rotation: [0, 0, 0] },
-  bow: { scale: 0.1, position: [0, 0, 0], rotation: [0, 0, 0] },
-  arrow: { scale: 0.35, position: [0, 0, 0], rotation: [0, 0, 0] }
+  sword: {
+    scale: 0.07,
+    position: [0, 0, 0],
+    rotation: [Math.PI / 2, 0, 0]
+  },
+
+  bow: {
+    scale: 0.07,
+    position: [0, 0, 0],
+    rotation: [Math.PI / 2, Math.PI / 2, 0]
+  },
+
+  arrow: {
+    scale: 0.35,
+    position: [0, 0, 0],
+    rotation: [0, 0, 0]
+  }
 };
 
 function loadWeapon(path, target, tuning) {
@@ -215,7 +230,7 @@ function attack() {
     const arrow = arrowTemplate.clone(true);
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
     arrow.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(0, 0, -1),
       aimDirection
     );
     arrow.userData = { vel: aimDirection.multiplyScalar(32), life: 2 };

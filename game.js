@@ -230,7 +230,7 @@ function attack() {
     const arrow = arrowTemplate.clone(true);
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
     arrow.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, -1),
+      new THREE.Vector3(0, 0, 1),
       aimDirection
     );
     arrow.userData = { vel: aimDirection.multiplyScalar(32), life: 2 };
@@ -291,23 +291,59 @@ function animate() {
   }
 
   // Projectiles
-  for (let i = projectiles.length - 1; i >= 0; i--) {
-    const p = projectiles[i];
-    p.position.addScaledVector(p.userData.vel, dt);
-    p.userData.life -= dt;
-    let hit = false;
-    dummies.forEach((d) => {
-      if (p.position.distanceTo(d.position) < 1.2) {
-        d.userData.vel.add(p.userData.vel.clone().normalize().multiplyScalar(0.25));
-        d.userData.flash = 0.15;
-        hit = true;
-      }
-    });
-    if (hit || p.userData.life <= 0) {
+for (let i = projectiles.length - 1; i >= 0; i--) {
+  const p = projectiles[i];
+  p.userData.life -= dt;
+
+  // Stuck arrows stay attached to the dummy
+  if (p.userData.stuckTo) {
+    if (p.userData.life <= 0) {
       scene.remove(p);
       projectiles.splice(i, 1);
     }
+    continue;
   }
+
+  const previousPosition = p.position.clone();
+  const step = p.userData.vel.clone().multiplyScalar(dt);
+  const distance = step.length();
+
+  p.position.add(step);
+
+  // Check the arrowhead's path, not the whole arrow model
+  if (distance > 0) {
+    const raycaster = new THREE.Raycaster();
+    raycaster.set(
+      previousPosition,
+      step.clone().normalize()
+    );
+
+    const hit = raycaster
+      .intersectObjects(dummies, false)
+      .find((entry) => entry.distance <= distance);
+
+    if (hit) {
+      const dummy = hit.object;
+      const hitPoint = hit.point.clone();
+
+      // Put the arrow exactly where its arrowhead hit
+      p.position.copy(hitPoint);
+
+      // Attach it so it moves with the dummy
+      dummy.attach(p);
+      p.position.copy(dummy.worldToLocal(hitPoint));
+
+      p.userData.stuckTo = dummy;
+      p.userData.life = 3;
+      continue;
+    }
+  }
+
+  if (p.userData.life <= 0) {
+    scene.remove(p);
+    projectiles.splice(i, 1);
+  }
+}
 
   // Dummies physics & hit flash
   dummies.forEach((d) => {

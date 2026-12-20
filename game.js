@@ -62,13 +62,13 @@ const weaponTuning = {
   bow: {
     scale: 0.07,
     position: [0, 0, 0],
-    rotation: [Math.PI / 2, Math.PI / 2, 0]
+    rotation: [0, Math.PI / 2, 0]
   },
 
   arrow: {
     scale: 0.35,
     position: [0, 0, 0],
-    rotation: [0, 0, 0]
+    rotation: [Math.PI / 2, 0, 0]
   }
 };
 
@@ -230,7 +230,7 @@ function attack() {
     const arrow = arrowTemplate.clone(true);
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
     arrow.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, 1),
+      new THREE.Vector3(0, 0, -1),
       aimDirection
     );
     arrow.userData = { vel: aimDirection.multiplyScalar(32), life: 2 };
@@ -334,7 +334,7 @@ for (let i = projectiles.length - 1; i >= 0; i--) {
       p.position.copy(dummy.worldToLocal(hitPoint));
 
       p.userData.stuckTo = dummy;
-      p.userData.life = 3;
+      p.userData.life = 10;
       continue;
     }
   }

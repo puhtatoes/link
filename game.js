@@ -59,14 +59,17 @@ const weaponTuning = {
     rotation: [Math.PI / 2, 0, 0]
   },
 
-  bow: {
-    scale: 0.07,
-    position: [0, 0, 0],
-    rotation: [0, Math.PI / 2, 0]
-  },
+    bow: {
+      scale: 0.045,
+      position:[0,0,0],
+      rotation: [Math.PI / 2, 0, Math.PI / 2]
+
+    },
+
+
 
   arrow: {
-    scale: 0.35,
+    scale: 0.3,
     position: [0, 0, 0],
     rotation: [Math.PI / 2, 0, 0]
   }
@@ -229,9 +232,13 @@ function attack() {
     // Shoot arrow
     const arrow = arrowTemplate.clone(true);
     arrow.position.copy(player.position).add(new THREE.Vector3(0, 1.0, 0));
-    arrow.quaternion.setFromUnitVectors(
-      new THREE.Vector3(0, 0, -1),
-      aimDirection
+    arrow.position
+      .copy(player.position)
+      .add(new THREE.Vector3(0, 1.0, 0))
+      .addScaledVector(aimDirection, 0.6);
+
+    arrow.lookAt(
+      arrow.position.clone().add(aimDirection)
     );
     arrow.userData = { vel: aimDirection.multiplyScalar(32), life: 2 };
     scene.add(arrow);
@@ -298,7 +305,7 @@ for (let i = projectiles.length - 1; i >= 0; i--) {
   // Stuck arrows stay attached to the dummy
   if (p.userData.stuckTo) {
     if (p.userData.life <= 0) {
-      scene.remove(p);
+      p.removeFromParent();
       projectiles.splice(i, 1);
     }
     continue;
@@ -340,7 +347,7 @@ for (let i = projectiles.length - 1; i >= 0; i--) {
   }
 
   if (p.userData.life <= 0) {
-    scene.remove(p);
+    p.removeFromParent();
     projectiles.splice(i, 1);
   }
 }
@@ -369,9 +376,10 @@ for (let i = projectiles.length - 1; i >= 0; i--) {
       player.position.y + 1.15,
       player.position.z
     );
+    camera.up.set(0, 1, 0);
     camera.rotation.order = 'YXZ';
-    camera.rotation.y = yaw;
-    camera.rotation.x = pitch;
+    camera.rotation.set(pitch, yaw, 0);
+    camera.updateMatrixWorld();
   } else {
     const camDist = 6.5;
     camera.position.set(
@@ -379,6 +387,8 @@ for (let i = projectiles.length - 1; i >= 0; i--) {
       player.position.y + 1.8 + Math.sin(cameraPitch) * camDist,
       player.position.z + Math.cos(cameraYaw) * Math.cos(cameraPitch) * camDist
     );
+    camera.up.set(0, 1, 0);
+    camera.rotation.z = 0;
     camera.lookAt(player.position.x, player.position.y + 1.2, player.position.z);
   }
 
